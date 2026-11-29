@@ -54,3 +54,7 @@
 .footer-top p:not(.eyebrow),.preview-note{font-size:13px}
 .footer-bottom-solo{justify-content:center;text-align:center;border-top:0;padding-top:32px;padding-bottom:32px}
 .turnstile-field{margin:0 0 20px;min-height:65px}
+.form-feedback{margin:20px 0 0;padding:0;outline:none}
+.form-feedback.is-pending{margin-top:20px;padding:14px 16px;border-radius:8px;background:#eef2f6;color:#18232b}
+.form-feedback.is-success{margin-top:20px;padding:16px 18px;border-radius:8px;background:#1f7a4d;color:#fff;font-size:15px;line-height:1.55;font-weight:500}
+.form-feedback.is-error{margin-top:20px;padding:14px 16px;border-radius:8px;background:#b42318;color:#fff}
