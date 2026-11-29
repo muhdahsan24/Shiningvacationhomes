@@ -12,14 +12,14 @@ export function turnstileClientIp(request,env={}){
 
 /**
  * Verify a Cloudflare Turnstile token with Siteverify.
- * Local/dev without TURNSTILE_SECRET_KEY skips (form still usable).
- * Public deployments without a secret fail closed.
+ * Skips when Turnstile is not configured. If a public site key is set without a
+ * secret, fail closed so the form is not left half-protected.
  */
 export async function verifyTurnstileToken(token,request,env={},dependencies={}){
- const secret=env.TURNSTILE_SECRET_KEY||'';
- const publicHost=Boolean(env.VERCEL||env.CF_PAGES||env.CLOUDFLARE_DEPLOYMENT_ID||(env.NODE_ENV==='production'&&env.ENQUIRY_ORIGIN));
+ const secret=(env.TURNSTILE_SECRET_KEY||'').trim();
+ const siteKey=(env.NEXT_PUBLIC_TURNSTILE_SITE_KEY||'').trim();
  if(!secret){
-  if(publicHost)return {ok:false,status:503,message:'Online enquiries are not configured yet. Please call or email the team. Your enquiry has not been sent.'};
+  if(siteKey)return {ok:false,status:503,message:'Online enquiries are not configured yet. Please call or email the team. Your enquiry has not been sent.'};
   return {ok:true};
  }
  if(typeof token!=='string'||!token||token.length>2048)return {ok:false,status:403,message:'Please complete the security check and try again.',errors:{form:'Please complete the security check.'}};
