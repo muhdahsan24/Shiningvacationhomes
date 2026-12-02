@@ -26,13 +26,11 @@
     "ENQUIRY_PROVIDER": "brevo",
     "ENQUIRY_FROM": "Shining Vacation Homes <info@shiningvacationhomes.com>",
     "ENQUIRY_TO": "info@shiningvacationhomes.com",
-    "ENQUIRY_BCC": "eahxen@gmail.com",
     "ENQUIRY_ORIGIN": "https://shiningvacationhomes.com",
     "NEXT_PUBLIC_SITE_URL": "https://shiningvacationhomes.com"
   },
   "secrets": {
     // Set with: npx wrangler secret put <NAME>
-    // Also set ENQUIRY_DATABASE_URL + ENQUIRY_DATA_KEY before relying on live form storage.
     "required": ["BREVO_API_KEY"]
   }
 }

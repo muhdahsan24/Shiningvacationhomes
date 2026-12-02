@@ -18,7 +18,5 @@ const result=spawnSync(process.execPath,['node_modules/next/dist/bin/next','buil
 if(result.status!==0)process.exit(result.status??1);
 await stripAppleDouble(path.join(root,'.next'));
 const {readBuildArtifacts}=await import('./build-artifacts.mjs');
-const {secureBuild}=await import('./secure-build.mjs');
-const artifacts=await readBuildArtifacts({projectDir:root});
-await secureBuild({projectDir:root,...artifacts});
+await readBuildArtifacts({projectDir:root});
 await stripAppleDouble(path.join(root,'.next'));

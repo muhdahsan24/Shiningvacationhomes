@@ -61,6 +61,7 @@ export function EnquiryForm(){
  const form=useRef(null),feedback=useRef(null),requestId=useRef(null),busy=useRef(false),turnstileWidget=useRef(null);
  const [ready,setReady]=useState(false),[pending,setPending]=useState(false),[intent,setIntent]=useState('guest'),[message,setMessage]=useState(''),[status,setStatus]=useState(''),[errors,setErrors]=useState({}),[min,setMin]=useState(''),[countryDial,setCountryDial]=useState(defaultCountryDial),[arrival,setArrival]=useState(''),[departure,setDeparture]=useState(''),[turnstileToken,setTurnstileToken]=useState('');
  useEffect(()=>{setReady(true);setMin(new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai'}).format(new Date()));},[]);
+ useEffect(()=>{if(status==='error'||status==='success')feedback.current?.focus();},[status]);
  const clear=()=>{setMessage('');setStatus('');setErrors({});requestId.current=null;for(const name of ['arrival','departure','phoneNumber'])form.current.elements[name]?.setCustomValidity('');};
  const resetTurnstile=()=>{setTurnstileToken('');if(turnstileWidget.current!=null&&window.turnstile){try{window.turnstile.reset(turnstileWidget.current);}catch{/* ignore */}}};
  const field=(name,hint)=>({id:name,'aria-invalid':errors[name]?'true':undefined,'aria-describedby':[hint,errors[name]?name+'-error':null].filter(Boolean).join(' ')||undefined});
@@ -80,7 +81,11 @@ export function EnquiryForm(){
    }
    return;
   }
-  if(turnstileSiteKey&&!turnstileToken){setErrors({form:'Please complete the security check.'});setMessage('Please complete the security check.');setStatus('error');feedback.current?.focus();return;}
+  if(turnstileSiteKey&&!turnstileToken){
+   setErrors({form:'Please complete the security check.'});setMessage('Please complete the security check.');setStatus('error');
+   if(status==='error')feedback.current?.focus();
+   return;
+  }
   const body=Object.fromEntries(new FormData(el));
   body.phone=`${countryDial} ${(body.phoneNumber||'').trim()}`.trim();
   delete body.phoneNumber;delete body.countryDial;delete body['cf-turnstile-response'];
@@ -92,7 +97,7 @@ export function EnquiryForm(){
    if(response.ok){el.reset();setCountryDial(defaultCountryDial);setArrival('');setDeparture('');requestId.current=null;resetTurnstile();}
    else resetTurnstile();
   }catch{setMessage('Delivery could not be confirmed. Please retry or contact the team directly.');setStatus('error');resetTurnstile();}
-  finally{busy.current=false;setPending(false);feedback.current?.focus();}
+  finally{busy.current=false;setPending(false);}
  };
  return <form ref={form} id="enquiry-form" className="enquiry-form" action="/api/enquiry/" method="post" onSubmit={submit} onInput={clear} onInvalidCapture={event=>{const details=event.target.closest('details');if(details)details.open=true;}} aria-busy={pending}>
   <h2>{intent==='owner'?'Tell us about your property.':'Tell us about your stay.'}</h2>
