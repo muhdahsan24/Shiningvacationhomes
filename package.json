@@ -33,7 +33,7 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "typescript": "7.0.2",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "glob": "14.0.6",
