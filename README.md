@@ -24,7 +24,9 @@ Connect the GitHub repo in Cloudflare Workers/Pages and set:
 | Deploy command | `npx wrangler deploy` |
 | Root directory | `/` (repo root) |
 
-`npm run build` runs the OpenNext Cloudflare worker bundle (Next build lives in `npm run build:next`). Use the same production environment variables as Vercel below, including `ENQUIRY_DATABASE_URL` and `ENQUIRY_DATA_KEY`. Cloudflare has no persistent local disk, so PostgreSQL is required for enquiry storage. Optional local check: `npm run cf:preview`.
+`npm run build` runs the OpenNext Cloudflare worker bundle (Next build lives in `npm run build:next`). Use the same production environment variables as Vercel below. Enquiries are emailed directly and are not stored on the website.
+
+`NEXT_PUBLIC_TURNSTILE_SITE_KEY` must be available during the Cloudflare **build**, not only at runtime. Runtime-only values will not show the captcha widget. Keep `BREVO_API_KEY` and `TURNSTILE_SECRET_KEY` as Secrets. Optional local check: `npm run cf:preview`.
 
 ## Vercel production settings
 
@@ -39,27 +41,21 @@ Set these values directly in the project's Production environment settings:
 | `ENQUIRY_FROM` | Verified Brevo sender (e.g. `info@shiningvacationhomes.com`) |
 | `ENQUIRY_TO` | Primary inbox for enquiries |
 | `ENQUIRY_BCC` | Optional BCC recipients |
-| `ENQUIRY_DATABASE_URL` | Managed PostgreSQL connection URL |
-| `ENQUIRY_DATA_KEY` | Stable private 64-character hexadecimal encryption key |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key (public) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key (public; set at build and runtime) |
 | `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key (server-only) |
 
 Vercel uses `npm run check:release && npm run build:next`. Keep its output directory at the Next.js default. Missing production settings intentionally block release.
 
-Always use `npm run build:next` for a plain Next.js output: it validates the prerendered files and generates the script-hash security policy. Use `npm run build` when you need the Cloudflare worker bundle. For a conventional Node host, run `npm start` behind HTTPS with persistent storage configured.
+Always use `npm run build:next` for a plain Next.js output: it validates the prerendered files and generates the script-hash security policy. Use `npm run build` when you need the Cloudflare worker bundle. For a conventional Node host, run `npm start` behind HTTPS.
 
 ## Operations
 
-- `npm run check:email`: check Gmail authentication without sending a message.
+- `npm run check:email`: check Brevo authentication without sending a message.
 - `npm run check:live -- https://your-domain`: read-only public route, security-header and metadata checks.
-- `npm run enquiries -- list`: inspect saved references and delivery states; expired records are pruned.
-- `npm run enquiries -- show REFERENCE`: display an enquiry locally; contains private information.
-- `npm run enquiries -- delete REFERENCE`: remove its website record; mailbox copies are separate.
-- `npm run enquiries -- prune`: remove expired website records.
 
-Validated enquiries are encrypted before delivery. A saved reference or provider acceptance does not establish inbox receipt or a reservation. Review failed delivery states, maintain backups of the database and encryption key, and confirm a controlled form-to-inbox test before launch. Website records expire after 30 days; email retention is separate.
+Enquiries are emailed directly to the team and are not stored on the website. Confirm a controlled form-to-inbox test before launch.
 
-Keep `.env.local`, credentials and private `.data/` records out of Git. Full motion remains enabled. Photographs use existing local responsive WebP files; no request-time conversion is needed.
+Keep `.env.local` and credentials out of Git. Full motion remains enabled. Photographs use existing local responsive WebP files; no request-time conversion is needed.
 
 ## Media
 

@@ -49,7 +49,7 @@ const sections=[
   id:'before-you-confirm',title:'Confirm with a clear understanding',
   content:<>
    <p>Before proceeding, request the confirmation process and review the accommodation details, complete quotation, payment arrangements and applicable terms together. Ask for clarification wherever something is missing or unclear.</p>
-   <p>Sending an enquiry or receiving a website enquiry reference does not reserve accommodation, confirm a price or authorise a payment. This page is general booking information; it does not replace the terms supplied for an individual stay.</p>
+   <p>Sending an enquiry does not reserve accommodation, confirm a price or authorise a payment. This page is general booking information; it does not replace the terms supplied for an individual stay.</p>
    <p>Please do not send card details or identity documents through the enquiry form. If documents or payment are needed later, ask the team to explain the appropriate process.</p>
   </>
  }

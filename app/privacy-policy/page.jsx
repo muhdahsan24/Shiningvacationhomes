@@ -29,16 +29,16 @@ const sections=[
  {
   id:'services-that-process-enquiries',title:'Services that process enquiries',
   content:<>
-   <p>The website hosting service processes your submission. An email delivery service also processes the notification when it is sent to the team. The configured email service is Google/Gmail, or Resend if selected for delivery.</p>
-   <p>Hosting and delivery services may process technical information and operational logs needed to run their services. Their own privacy information is available from <a href="https://policies.google.com/privacy" className="privacy-inline-link">Google</a> and <a href="https://resend.com/legal/privacy-policy" className="privacy-inline-link">Resend</a>.</p>
+   <p>The website hosting service processes your submission so it can be emailed to the team. An email delivery service also processes that notification. The configured hosting and security check are provided by Cloudflare. The configured email service is Brevo.</p>
+   <p>Hosting, the security check and delivery services may process technical information and operational logs needed to run their services. Their own privacy information is available from <a href="https://www.cloudflare.com/privacypolicy/" className="privacy-inline-link">Cloudflare</a> and <a href="https://www.brevo.com/legal/privacypolicy/" className="privacy-inline-link">Brevo</a>.</p>
   </>
  },
  {
-  id:'website-records-and-retention',title:'Website records and retention',
+  id:'website-records-and-retention',title:'Email delivery and retention',
   content:<>
-   <p>An accepted enquiry is kept as an encrypted website record so it can be recovered if an email notification fails. Website enquiry records have a 30-day expiry. Expired records are excluded from the enquiry tools and removed through operational cleanup.</p>
-   <p>Where supported by our hosting, short-lived protected network identifiers help limit repeated submissions. These are kept separately from your enquiry; the raw network address is not added to the saved enquiry or email.</p>
-   <p>This expiry applies to website enquiry records. Email correspondence and records held separately by the team follow the team’s retention arrangements. Contact us if you would like to understand those arrangements or ask about deletion.</p>
+   <p>An accepted enquiry is emailed to the team. The website does not keep a copy of your enquiry after it has been sent.</p>
+   <p>Where supported by our hosting, short-lived protected network identifiers help limit repeated submissions. These are kept separately from your enquiry; the raw network address is not added to the email.</p>
+   <p>Email correspondence and records held separately by the team follow the team’s retention arrangements. Contact us if you would like to understand those arrangements or ask about deletion.</p>
   </>
  },
  {
@@ -59,7 +59,7 @@ const sections=[
   id:'your-questions-and-requests',title:'Your questions and requests',
   content:<>
    <p>You can ask about access, correction or deletion of information you have shared through this website. Email <a className="privacy-inline-link" href="mailto:info@shiningvacationhomes.com">info@shiningvacationhomes.com</a> and explain your question or request.</p>
-   <p>If available, include your enquiry reference and the email address used for the enquiry so the team can locate the relevant record. The team can explain what is needed to review your request.</p>
+   <p>If available, include the email address used for the enquiry so the team can locate the relevant message. The team can explain what is needed to review your request.</p>
   </>
  }
 ];
@@ -74,7 +74,7 @@ export default function Page(){
    </div>
    <div className="privacy-hero-copy">
     <p className="lead">Your Dubai plans are personal. Here is how the information you share helps us respond to your enquiry, and where to turn if you have a question.</p>
-    <p className="privacy-updated">Last updated <time dateTime="2026-11-24">24 November 2026</time></p>
+    <p className="privacy-updated">Last updated <time dateTime="2026-12-20">20 December 2026</time></p>
    </div>
   </section>
 

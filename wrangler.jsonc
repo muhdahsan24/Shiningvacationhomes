@@ -22,6 +22,7 @@
     "enabled": true
   },
   // Non-secret config only. Secrets stay in the dashboard / `wrangler secret put`.
+  // NEXT_PUBLIC_TURNSTILE_SITE_KEY must also be a Cloudflare Build variable so the widget is baked into the client bundle.
   "vars": {
     "ENQUIRY_PROVIDER": "brevo",
     "ENQUIRY_FROM": "Shining Vacation Homes <info@shiningvacationhomes.com>",
@@ -32,7 +33,6 @@
   },
   "secrets": {
     // Set with: npx wrangler secret put <NAME>
-    // Also set ENQUIRY_DATABASE_URL + ENQUIRY_DATA_KEY before relying on live form storage.
-    "required": ["BREVO_API_KEY"]
+    "required": ["BREVO_API_KEY","TURNSTILE_SECRET_KEY"]
   }
 }

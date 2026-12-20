@@ -20,4 +20,4 @@ if(!issues.length){
  const response=await fetch(new URL('/api/enquiry/',base),{signal:AbortSignal.timeout(10000)});if(response.status!==405)issues.push('/api/enquiry/: GET must be rejected');
 }
 if(issues.length){console.error('Public release checks failed:');for(const issue of issues)console.error('- '+issue);process.exitCode=1;}
-else console.log(`Public HTTP checks passed for ${routes.length} routes. This read-only check sends no enquiry. Production database capture and approved inbox delivery still need verification.`);
+else console.log(`Public HTTP checks passed for ${routes.length} routes. This read-only check sends no enquiry. Approved inbox delivery still needs verification.`);

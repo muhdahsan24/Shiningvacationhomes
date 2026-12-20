@@ -12,6 +12,13 @@ const smtpRequests=new Map();
 const response=(status,data,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store',...headers}});
 const todayDubai=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai'}).format(new Date());
 const dateValid=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
+const localHosts=['localhost','127.0.0.1','[::1]'];
+
+export function isLocalEnquiry(request,env){
+ if(env.VERCEL||!localHosts.includes(new URL(request.url).hostname))return false;
+ if(env.NODE_ENV==='production'&&!env.ENQUIRY_ORIGIN)return false;
+ try{return !env.ENQUIRY_ORIGIN||localHosts.includes(new URL(env.ENQUIRY_ORIGIN).hostname);}catch{return false;}
+}
 
 export function validateEnquiry(input,today=todayDubai()){
  const errors={},data={};
@@ -70,7 +77,7 @@ export async function readEnquiryRequest(request,env={},dependencies={}){
  const url=new URL(request.url);
  const local=['localhost','127.0.0.1','[::1]'].includes(url.hostname);
  // Public runtimes must use an explicit origin; never derive trust from a Host header.
- if((env.VERCEL||env.NODE_ENV==='production')&&!env.ENQUIRY_ORIGIN&&(!local||env.VERCEL))return response(503,{message:'Online enquiries are not configured yet. Please call or email the team. Your enquiry has not been sent.'});
+ if(!isLocalEnquiry(request,env)&&!env.ENQUIRY_ORIGIN)return response(503,{message:'Online enquiries are not configured yet. Please call or email the team. Your enquiry has not been sent.'});
  const origin=request.headers.get('origin'),expected=env.ENQUIRY_ORIGIN||url.origin;
  // Next's local Request URL can use localhost even when the browser uses 127.0.0.1.
  let localOrigin=false;
@@ -81,12 +88,12 @@ export async function readEnquiryRequest(request,env={},dependencies={}){
  let input;try{input=await readBody(request)}catch(error){return response(error.message==='timeout'?408:error.message==='large'?413:400,{message:error.message==='timeout'?'The submission took too long. Please try again.':'The enquiry could not be read. Please check its size and try again.'})}
  const turnstileToken=typeof input?.turnstileToken==='string'?input.turnstileToken:typeof input?.['cf-turnstile-response']==='string'?input['cf-turnstile-response']:'';
  if(input&&typeof input==='object'){delete input.turnstileToken;delete input['cf-turnstile-response'];}
- const challenge=await verifyTurnstileToken(turnstileToken,request,env,dependencies);
- if(!challenge.ok)return response(challenge.status,{message:challenge.message,...(challenge.errors?{errors:challenge.errors}:{})});
  const {data,errors}=validateEnquiry(input,dependencies.today);
  if(Object.keys(errors).length)return response(422,{message:'Please check the highlighted fields.',errors});
  const requestId=request.headers.get('idempotency-key')||'';
  if(!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId))return response(400,{message:'Reload the form and try again.'});
+ const challenge=await verifyTurnstileToken(turnstileToken,request,env,dependencies,!isLocalEnquiry(request,env));
+ if(!challenge.ok)return response(challenge.status,{message:challenge.message,...(challenge.errors?{errors:challenge.errors}:{})});
  return {data,requestId};
 }
 
@@ -96,39 +103,41 @@ export async function handleEnquiry(request,env={},dependencies={}){
  const {data,requestId}=parsed;
  if(deliveryIssues(env).length)return response(503,{message:'Online enquiries are not configured yet. Please call or email the team. Your enquiry has not been sent.'});
  const smtp=isSmtpProvider(env),requests=dependencies.smtpRequests||smtpRequests;
+ const localSmtp=smtp&&!dependencies.enquiryReference;
  const requestKey=`${data.email.toLowerCase()}:${requestId}`,fingerprint=createHash('sha256').update(JSON.stringify(data)).digest('hex');
- if(smtp){
+ if(localSmtp){
   for(const [key,value] of requests)if(Date.now()-value.start>900000)requests.delete(key);
   const previous=requests.get(requestKey);
   if(previous){if(previous.fingerprint!==fingerprint)return response(409,{message:'This submission has changed. Reload the form and try again.'});return (await previous.result).clone();}
   if(requests.size>=1000)return response(429,{message:'Please try again later.'},{'Retry-After':'900'});
  }
- const now=Date.now(),key=data.email.toLowerCase(),store=dependencies.limits||limits;
- for(const [key,value] of store)if(now-value.start>900000)store.delete(key);
- if(store.size>=1000&&!store.has(key))return response(429,{message:'Please try again later.'},{'Retry-After':'900'});
- const entry=store.get(key)||{start:now,count:0};
- if(entry.count>=5)return response(429,{message:'Please wait before sending another enquiry.'},{'Retry-After':'900'});
- entry.count++;store.set(key,entry);
+ if(!dependencies.enquiryReference){
+  const now=Date.now(),key=data.email.toLowerCase(),store=dependencies.limits||limits;
+  for(const [key,value] of store)if(now-value.start>900000)store.delete(key);
+  if(store.size>=1000&&!store.has(key))return response(429,{message:'Please try again later.'},{'Retry-After':'900'});
+  const entry=store.get(key)||{start:now,count:0};
+  if(entry.count>=5)return response(429,{message:'Please wait before sending another enquiry.'},{'Retry-After':'900'});
+  entry.count++;store.set(key,entry);
+ }
  const {text,html}=enquiryEmail(data,{reference:dependencies.enquiryReference||requestId});
  const deliver=async()=>{try{
   const subject=`Shining Vacation Homes - ${data.intent==='owner'?'Property management':data.intent==='monthly'?'Monthly stay':'Stay'} enquiry`;
-  let reference;
-  if(smtp)reference=await sendSmtpEnquiry(env,{replyTo:data.email,subject,text,html,requestId},dependencies.createTransport);
+  const deliveryKey=dependencies.enquiryReference||requestId;
+  if(smtp)await sendSmtpEnquiry(env,{replyTo:data.email,subject,text,html,requestId:deliveryKey},dependencies.createTransport);
   else if(deliveryProvider(env)==='brevo'){
-   try{reference=await sendBrevoEnquiry(env,{replyTo:data.email,subject,text,html,requestId},dependencies);}
+   try{await sendBrevoEnquiry(env,{replyTo:data.email,subject,text,html,requestId:deliveryKey},dependencies);}
    catch(error){return response(error.status===429?429:502,{message:'The email service could not accept your enquiry. Please retry or contact the team directly.'});}
   }else{
   const result=await (dependencies.fetch||fetch)('https://api.resend.com/emails',{
-   method:'POST',signal:AbortSignal.timeout(10000),headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json','Idempotency-Key':`enquiry-${requestId}`},
+   method:'POST',signal:AbortSignal.timeout(10000),headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json','Idempotency-Key':`enquiry-${deliveryKey}`},
    body:JSON.stringify({from:env.ENQUIRY_FROM,to:env.ENQUIRY_TO.split(',').map(v=>v.trim()).filter(Boolean),reply_to:data.email,subject,text,html})
   });
   if(!result.ok)return response(result.status===429?429:502,{message:'The email service could not accept your enquiry. Please retry or contact the team directly.'});
   const receipt=await result.json();if(!receipt.id)throw new Error('No receipt');
-  reference=receipt.id;
   }
-  return response(202,{message:data.intent==='owner'?'Your property enquiry has been submitted. Our team will contact you to discuss the details.':'Your requirements have been submitted. Our team will contact you to discuss suitable available options. No accommodation has been reserved.',reference});
+  return response(202,{message:data.intent==='owner'?'Your property enquiry has been submitted. Our team will contact you to discuss the details.':'Your requirements have been submitted. Our team will contact you to discuss suitable available options. No accommodation has been reserved.'});
  }catch{return response(502,{message:'Delivery could not be confirmed. Please retry or contact the team directly.'})}};
- if(!smtp)return deliver();
+ if(!localSmtp)return deliver();
  const result=deliver();requests.set(requestKey,{start:Date.now(),fingerprint,result});
  // Keep ambiguous SMTP failures cached too: retrying immediately could send a duplicate.
  return (await result).clone();
