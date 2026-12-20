@@ -35,7 +35,6 @@
 .date-field-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px;min-height:46px;padding:10px 12px;border:1px solid #788592;border-radius:5px;background:var(--surface);color:var(--ink);font-size:16px;text-align:left}
 .date-field-trigger .is-placeholder{color:var(--muted)}
 .date-field-trigger.is-invalid,.enquiry-form .date-field-trigger[aria-invalid="true"]{border-color:var(--error)}
-.date-field-trigger:focus-visible{border-color:var(--blue);outline:2px solid var(--blue);outline-offset:2px}
 .date-field-icon{display:inline-flex;color:var(--muted);flex:none}
 .date-calendar{position:absolute;z-index:40;top:calc(100% + 8px);left:0;width:288px;max-width:calc(100vw - 40px);padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--surface);box-shadow:0 16px 32px #18232b18}
 .two-fields > div:last-child .date-calendar{left:auto;right:0}

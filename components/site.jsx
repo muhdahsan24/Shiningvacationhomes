@@ -32,7 +32,6 @@ export function SiteProvider({children}){
  const [plan,setPlan]=useState({arrival:'',departure:'',guests:'1'});
  const [query,setQuery]=useState({});
  const sync=useCallback(search=>{const q=Object.fromEntries(new URLSearchParams(search));setQuery(q);setPlan({arrival:/^\d{4}-\d{2}-\d{2}$/.test(q.arrival||'')?q.arrival:'',departure:/^\d{4}-\d{2}-\d{2}$/.test(q.departure||'')?q.departure:'',guests:/^(?:[1-9]|1[0-2])$/.test(q.guests||'')?q.guests:'1'});},[]);
- useEffect(()=>{const legacy={about_us:'/about/',property_management:'/property-management/'};if(location.pathname==='/'&&legacy[location.hash.slice(1)])location.replace(legacy[location.hash.slice(1)]);},[]);
  const href=path=>{
   if(!/^\/(?:stays|contact|monthly-stays)\//.test(path))return path;
   const url=new URL(path,'https://shining.invalid');

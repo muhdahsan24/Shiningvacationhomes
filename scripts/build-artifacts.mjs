@@ -1,35 +1,30 @@
-import {readFile} from 'node:fs/promises';
+import {access,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createRequire} from 'node:module';
-import {routes as publicRoutes} from '../src/seo.js';
-const require=createRequire(import.meta.url);
-// Next 16 uses the adapter cache identity instead of server/app/*.html on Vercel.
-// Use the helper from our pinned Next version rather than duplicating its hash format.
-const {getRouteCacheKey}=require('next/dist/server/lib/route-cache-key.js');
-const {normalizeAppPath}=require('next/dist/shared/lib/router/utils/app-paths.js');
-export async function readBuildArtifacts({projectDir=fileURLToPath(new URL('../',import.meta.url)),routes=publicRoutes}={}){
- const root=path.resolve(projectDir),server=path.join(root,'.next/server');
- const modules=JSON.parse(await readFile(path.join(server,'app-paths-manifest.json'),'utf8'));
- const entries=Object.keys(modules);
- const readOutput=async(route,kind,extension)=>{
-  const sourceRoute=entries.find(key=>normalizeAppPath(key)===route&&key.endsWith(kind==='APP_PAGE'?'/page':'/route'));
-  if(!sourceRoute)throw Error(`Missing built module for ${route}`);
-  const legacy=path.join(server,'app',(route==='/'?'index':route.slice(1))+extension);
-  const adapter=path.join(server,getRouteCacheKey(route,{kind,sourceRoute})+extension);
-  for(const file of [legacy,adapter]){try{return await readFile(file)}catch(error){if(error.code!=='ENOENT')throw error;}}
-  // Next also creates a Pages Router copy of the static custom 404.
-  if(route==='/_not-found'){try{return await readFile(path.join(server,'pages/404.html'))}catch(error){if(error.code!=='ENOENT')throw error;}}
-  throw Error(`Missing prerendered ${route}${extension}; neither standalone nor adapter output exists`);
- };
- const files=[];
- for(const pathname of routes){const route=pathname==='/'?'/':pathname.replace(/\/$/,'');files.push({name:route==='/'?'index.html':route.slice(1)+'/index.html',data:await readOutput(route,'APP_PAGE','.html')});}
- files.push({name:'404.html',data:await readOutput('/_not-found','APP_PAGE','.html')});
- for(const name of ['robots.txt','sitemap.xml'])files.push({name,data:await readOutput('/'+name,'APP_ROUTE','.body')});
- const buildId=(await readFile(path.join(root,'.next/BUILD_ID'),'utf8')).trim();
- console.log(`Verified prerendered output: ${routes.length} content routes, custom 404, robots and sitemap.`);
- const securityFiles=[...files];
- if(entries.some(key=>normalizeAppPath(key)==='/_global-error')){try{securityFiles.push({name:'_global-error.html',data:await readOutput('/_global-error','APP_PAGE','.html')})}catch(error){if(!error.message.startsWith('Missing prerendered'))throw error;}}
- return {files:securityFiles,buildId};
+import {routes} from '../src/seo.js';
+
+export async function readBuildArtifacts({projectDir}){
+ const build=path.join(projectDir,'.next');
+ const readJson=async file=>JSON.parse(await readFile(path.join(build,file),'utf8'));
+ const [modules,prerender,middleware]=await Promise.all([
+  readJson('server/app-paths-manifest.json'),
+  readJson('prerender-manifest.json'),
+  readJson('server/middleware-manifest.json')
+ ]);
+ if(!middleware.middleware['/'])throw Error('Missing nonce middleware');
+ const pages=[...routes,'/_not-found'].map(route=>route.replace(/\/$/,''));
+ for(const route of pages){
+  if(prerender.routes[route||'/'])throw Error(`Nonce-bearing page was prerendered: ${route||'/'}`);
+  const module=modules[route+'/page'];
+  if(!module)throw Error(`Missing page module: ${route||'/'}`);
+  await access(path.join(build,'server',module));
+ }
+ for(const route of ['/robots.txt','/sitemap.xml']){
+  if(!prerender.routes[route])throw Error(`Missing prerendered metadata route: ${route}`);
+ }
+ console.log(`Verified nonce middleware, ${routes.length} dynamic pages, custom 404, robots and sitemap.`);
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))await readBuildArtifacts();
+
+if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ await readBuildArtifacts({projectDir:fileURLToPath(new URL('../',import.meta.url))});
+}

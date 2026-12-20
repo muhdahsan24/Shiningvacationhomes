@@ -12,7 +12,8 @@ export function middleware(request){
  requestHeaders.set('Content-Security-Policy',policy);
  const response=NextResponse.next({request:{headers:requestHeaders}});
  response.headers.set('Content-Security-Policy',policy);
+ response.headers.set('Cache-Control','private, no-store');
  return response;
 }
 
-export const config={matcher:['/((?!_next/|media/|fonts/|api/|favicon.ico).*)']};
+export const config={matcher:['/((?!_next/|media/|fonts/|api/|favicon\\.ico$|robots\\.txt$|sitemap\\.xml$|_headers$).*)']};

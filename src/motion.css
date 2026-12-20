@@ -10,9 +10,7 @@ html[data-motion="full"]{scroll-behavior:smooth}
 .header nav a[aria-current="page"]::after,.header nav a:focus-visible::after{transform:scaleX(1)}
 .search-form{transition:border-color 180ms,box-shadow 180ms}
 .search-form:focus-within{border-color:#8aa4ed;box-shadow:none}
-.sort-label select:focus-visible{border-color:var(--blue);}
 .enquiry-form input,.enquiry-form select,.enquiry-form textarea{transition:border-color 160ms,box-shadow 160ms}
-.enquiry-form input:focus,.enquiry-form select:focus,.enquiry-form textarea:focus{border-color:var(--blue);box-shadow:none}
 .faqs summary span{transition:transform 280ms var(--motion-ease)}
 @media(hover:hover) and (pointer:fine){
   .button:hover{transform:translateY(-2px);box-shadow:0 5px 12px #18232b10}

@@ -1,6 +1,25 @@
-/* One restrained keyboard focus treatment across the site. */
-:where(a,button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus-visible{
+/* Keep the outline against the control edge, including inside clipped cards. */
+:where(a[href],button,input,select,textarea,summary,option,[tabindex]:not([tabindex="-1"])):focus-visible,
+.form-feedback:focus{
   outline:2px solid var(--focus-ring,var(--blue));
-  outline-offset:2px;
+  outline-offset:var(--focus-offset,0px);
 }
+:where(a[href],button,input,select,textarea,summary,[tabindex]:not([tabindex="-1"])):focus:not(:focus-visible){
+  outline:none;
+}
+/* Paint the focus indicator over the field border so it reads as one edge. */
+:where(input,select,textarea,.date-field-trigger){--focus-offset:-2px}
 :where(footer,.chapter-company){--focus-ring:#fff}
+:where(.button:not(.secondary),.header-contact,.mobile-stay,.skip-link,.filter.active,.date-day.is-selected,
+       .quick-view:hover,.form-feedback.is-success,.form-feedback.is-error){
+  --focus-ring:#fff;
+  --focus-offset:-3px;
+}
+@media(min-width:1001px){
+  /* The selection highlight slides between the light surface and the focused tab. */
+  .chapter-tabs button[aria-selected="true"]{--focus-ring:#788592;--focus-offset:-3px}
+}
+@media(forced-colors:active){
+  :where(a[href],button,input,select,textarea,summary,option,[tabindex]:not([tabindex="-1"])):focus-visible,
+  .form-feedback:focus{outline-color:CanvasText}
+}

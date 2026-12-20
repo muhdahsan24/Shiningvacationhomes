@@ -52,18 +52,23 @@ export async function createEnquiryStore({directory,databaseUrl,key,retentionDay
     await run('DELETE FROM shining_enquiries WHERE expires_at < ?',[now]);
     await run('DELETE FROM shining_enquiry_limits WHERE expires_at < ?',[now]);
     const previous=(await run('SELECT id, fingerprint, status FROM shining_enquiries WHERE request_key = ?',[requestKey]))[0];
-    if(previous)return previous.fingerprint===fingerprint?{...previous,existing:true}:{conflict:true};
+    if(previous&&previous.fingerprint!==fingerprint)return {conflict:true};
+    if(previous&&previous.status!=='retryable')return {...previous,existing:true};
     const window=Math.floor(now/900000),day=Math.floor(now/86400000);
     const buckets=[['email:'+hash(data.email.toLowerCase())+':'+window,5,(window+1)*900000],['global:'+window,20,(window+1)*900000],['daily:'+day,80,(day+1)*86400000]];
     if(clientAddress)buckets.push(['network:'+hash(clientAddress)+':'+window,10,(window+1)*900000]);
     for(const [bucket,max] of buckets){const row=(await run('SELECT hits FROM shining_enquiry_limits WHERE bucket = ?',[bucket]))[0];if(row&&row.hits>=max)return {limited:true};}
     for(const [bucket,,expires] of buckets)await run('INSERT INTO shining_enquiry_limits (bucket,hits,expires_at) VALUES (?,1,?) ON CONFLICT (bucket) DO UPDATE SET hits = shining_enquiry_limits.hits + 1',[bucket,expires]);
+    if(previous){
+     await run('UPDATE shining_enquiries SET status = ? WHERE id = ?',['processing',previous.id]);
+     return {id:previous.id,status:'processing',existing:false};
+    }
     const id=randomUUID();
     await run('INSERT INTO shining_enquiries (id,request_key,fingerprint,payload,status,created_at,expires_at) VALUES (?,?,?,?,?,?,?)',[id,requestKey,fingerprint,encrypt({data,requestId}),'processing',now,now+retentionDays*86400000]);
     return {id,status:'processing',existing:false};
    });
   },
-  async finish(id,status){if(!['sent','attention'].includes(status))throw Error('Invalid delivery status');await query('UPDATE shining_enquiries SET status = ? WHERE id = ?',[status,id]);},
+  async finish(id,status){if(!['sent','attention','retryable'].includes(status))throw Error('Invalid delivery status');await query('UPDATE shining_enquiries SET status = ? WHERE id = ?',[status,id]);},
   async list(){return query('SELECT id,status,created_at,expires_at FROM shining_enquiries WHERE expires_at >= ? ORDER BY created_at DESC',[Date.now()]);},
   async read(id){const row=(await query('SELECT payload FROM shining_enquiries WHERE id = ? AND expires_at >= ?',[id,Date.now()]))[0];return row?decrypt(row.payload):null;},
   async prune(){await query('DELETE FROM shining_enquiries WHERE expires_at < ?',[Date.now()]);await query('DELETE FROM shining_enquiry_limits WHERE expires_at < ?',[Date.now()]);},
